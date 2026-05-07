@@ -16,6 +16,7 @@ import {
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { auth, db, storage } from "../firebase";
 import { generateWeeklyQuests } from "./lib/weeklyQuestGenerator";
+import { getQuestImage } from "./lib/questImageEngine";
 
 type Quest = {
   title: string;
@@ -69,7 +70,7 @@ export default function QuestPage() {
           difficulty: quest.difficulty,
           time: quest.time,
           type: quest.category,
-          image: quest.image,
+          image: getQuestImage(quest),
           locationHint: quest.locationHint,
           description: quest.description,
         }));
@@ -86,7 +87,6 @@ export default function QuestPage() {
   const completeQuest = async (quest: Quest, file: File) => {
     const user = auth.currentUser;
     if (!user) return;
-
     if (completedQuests.includes(quest.title)) return;
 
     try {
@@ -221,7 +221,6 @@ export default function QuestPage() {
                 <input
                   type="file"
                   accept="image/*"
-                  capture="environment"
                   ref={(el) => {
                     fileInputRefs.current[quest.title] = el;
                   }}
