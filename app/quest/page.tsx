@@ -15,6 +15,7 @@ import {
 } from "firebase/firestore";
 import { getDownloadURL, ref, uploadBytes } from "firebase/storage";
 import { auth, db, storage } from "../firebase";
+import { generateWeeklyQuests } from "./lib/weeklyQuestGenerator";
 
 type Quest = {
   title: string;
@@ -26,109 +27,6 @@ type Quest = {
   locationHint: string;
   description: string;
 };
-
-const allQuests: Quest[] = [
-  {
-    title: "Capture a sunset photo",
-    points: 40,
-    difficulty: "Easy",
-    time: "20 mins",
-    type: "Photography",
-    image: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee",
-    locationHint: "Beach, park, or lookout",
-    description: "Find a peaceful outdoor spot and take a photo of the sunset.",
-  },
-  {
-    title: "Take a 25 minute outdoor walk",
-    points: 35,
-    difficulty: "Easy",
-    time: "25 mins",
-    type: "Walking",
-    image: "https://images.unsplash.com/photo-1506744038136-46273834b3fb",
-    locationHint: "Nearby walking path",
-    description: "Go for a walk outside and notice three things around you.",
-  },
-  {
-    title: "Sketch a natural landscape",
-    points: 50,
-    difficulty: "Medium",
-    time: "30 mins",
-    type: "Creative",
-    image: "https://images.unsplash.com/photo-1517694712202-14dd9538aa97",
-    locationHint: "Park or quiet outdoor area",
-    description: "Find a natural scene and sketch it in your own style.",
-  },
-  {
-    title: "Explore a dog-friendly park",
-    points: 45,
-    difficulty: "Easy",
-    time: "30 mins",
-    type: "Adventure",
-    image: "https://images.unsplash.com/photo-1517849845537-4d257902454a",
-    locationHint: "Dog park nearby",
-    description: "Visit a new dog-friendly park or walking area.",
-  },
-  {
-    title: "Complete a scenic outdoor run",
-    points: 60,
-    difficulty: "Hard",
-    time: "45 mins",
-    type: "Fitness",
-    image: "https://images.unsplash.com/photo-1552674605-db6ffd4facb5",
-    locationHint: "Trail, beach path, or park loop",
-    description: "Go for an outdoor run somewhere with a good view.",
-  },
-  {
-    title: "Watch the sunset outdoors",
-    points: 25,
-    difficulty: "Easy",
-    time: "15 mins",
-    type: "Mindfulness",
-    image: "https://images.unsplash.com/photo-1493246507139-91e8fad9978e",
-    locationHint: "Quiet outdoor location",
-    description: "Spend 15 minutes outside watching the sky change.",
-  },
-  {
-    title: "Visit a new beach or water spot",
-    points: 70,
-    difficulty: "Medium",
-    time: "1 hour",
-    type: "Adventure",
-    image: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e",
-    locationHint: "Beach, lake, river, or foreshore",
-    description: "Explore a water location you have not visited recently.",
-  },
-  {
-    title: "Do a phone-free outdoor break",
-    points: 45,
-    difficulty: "Medium",
-    time: "30 mins",
-    type: "Mindfulness",
-    image: "https://images.unsplash.com/photo-1500534314209-a25ddb2bd429",
-    locationHint: "Anywhere outdoors",
-    description: "Put your phone away and spend time outside without scrolling.",
-  },
-  {
-    title: "Find a new walking route",
-    points: 40,
-    difficulty: "Easy",
-    time: "30 mins",
-    type: "Walking",
-    image: "https://images.unsplash.com/photo-1500534623283-312aade485b7",
-    locationHint: "Local streets, park, or path",
-    description: "Take a route you do not normally take and explore somewhere new.",
-  },
-  {
-    title: "Take a nature detail photo",
-    points: 35,
-    difficulty: "Easy",
-    time: "15 mins",
-    type: "Photography",
-    image: "https://images.unsplash.com/photo-1474511320723-9a56873867b5",
-    locationHint: "Garden, park, beach, or trail",
-    description: "Photograph one small detail in nature, like a leaf, shell, or flower.",
-  },
-];
 
 export default function QuestPage() {
   const router = useRouter();
@@ -159,29 +57,24 @@ export default function QuestPage() {
       if (userSnap.exists()) {
         const data = userSnap.data();
         const profile = data.onboarding || {};
-        const hobbies = profile.hobbies || [];
-        const exercise = profile.exerciseStyles || [];
-        const extras = profile.extraInfo || [];
 
         setCompletedQuests(data.completedQuests || []);
         setPoints(data.points || 0);
 
-        const searchText = [...hobbies, ...exercise, ...extras]
-          .join(" ")
-          .toLowerCase();
+        const weekly = generateWeeklyQuests(profile, user.uid, 7);
 
-        const matched = allQuests.filter((quest) =>
-          searchText.includes(quest.type.toLowerCase())
-        );
+        const formattedQuests = weekly.quests.map((quest) => ({
+          title: quest.title,
+          points: quest.points,
+          difficulty: quest.difficulty,
+          time: quest.time,
+          type: quest.category,
+          image: quest.image,
+          locationHint: quest.locationHint,
+          description: quest.description,
+        }));
 
-        const finalQuests = [
-          ...matched,
-          ...allQuests.filter((q) => !matched.includes(q)),
-        ];
-
-        setQuests(finalQuests);
-      } else {
-        setQuests(allQuests);
+        setQuests(formattedQuests);
       }
 
       setLoading(false);
@@ -251,14 +144,16 @@ export default function QuestPage() {
 
         <div>
           <div style={headerTitle}>Weekly Quests</div>
-          <div style={headerSub}>7 main quests, more when you want them.</div>
+          <div style={headerSub}>Fresh personalised quests every week.</div>
         </div>
       </header>
 
       <section style={hero}>
         <div style={heroShade}>
-          <div style={pill}>Personalised this week</div>
+          <div style={pill}>This week</div>
+
           <h1 style={title}>Your next adventures are ready.</h1>
+
           <p style={subtitle}>
             Complete quests by uploading a photo as proof. Your points, badges,
             gallery, and progress will grow over time.
@@ -304,7 +199,9 @@ export default function QuestPage() {
                   <MiniStat label="Level" value={quest.difficulty} />
                 </div>
 
-                <div style={locationText}>Best location: {quest.locationHint}</div>
+                <div style={locationText}>
+                  Best location: {quest.locationHint}
+                </div>
 
                 <button
                   onClick={() => fileInputRefs.current[quest.title]?.click()}
@@ -317,8 +214,8 @@ export default function QuestPage() {
                   {completed
                     ? "Completed"
                     : uploading
-                      ? "Uploading..."
-                      : "Take photo or upload proof"}
+                    ? "Uploading..."
+                    : "Take photo or upload proof"}
                 </button>
 
                 <input
