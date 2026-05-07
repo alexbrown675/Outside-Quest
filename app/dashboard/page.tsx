@@ -113,8 +113,14 @@ export default function Dashboard() {
   const [displayName, setDisplayName] = useState("Explorer");
   const [profileImage, setProfileImage] = useState("");
   const [stats, setStats] = useState<UserStats>({});
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [quests, setQuests] = useState<Quest[]>([]);
+
+  useEffect(() => {
+    document.body.style.margin = "0";
+    document.body.style.overflowX = "hidden";
+    document.documentElement.style.overflowX = "hidden";
+  }, []);
 
   useEffect(() => {
     const unsub = onAuthStateChanged(auth, async (firebaseUser) => {
@@ -148,12 +154,7 @@ export default function Dashboard() {
 
         setQuests(generatePersonalizedQuests(data.onboarding || {}));
       } else {
-        setDisplayName(
-          firebaseUser.displayName ||
-            firebaseUser.email?.split("@")[0] ||
-            "Explorer"
-        );
-
+        setDisplayName(firebaseUser.email?.split("@")[0] || "Explorer");
         setQuests(generatePersonalizedQuests({}));
       }
 
@@ -181,79 +182,63 @@ export default function Dashboard() {
   return (
     <main style={page}>
       <header style={topBar}>
-        <div style={brandWrap}>
+        <div style={brandRow}>
           <div style={logoMark}>OQ</div>
+
           <div>
             <div style={brandTitle}>Outside Quest</div>
             <div style={brandSub}>Explore more. Live better.</div>
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: 10, position: "relative" }}>
-          <button onClick={() => router.push("/profile")} style={profileBtn}>
-            {profileImage ? (
-              <img src={profileImage} alt="Profile" style={profileThumb} />
-            ) : (
-              <div style={profilePlaceholder}>
-                {displayName.slice(0, 1).toUpperCase()}
-              </div>
-            )}
-            Profile
-          </button>
+        <button onClick={() => setMenuOpen(!menuOpen)} style={menuBtn}>
+          Menu
+        </button>
 
-          <button onClick={() => setSettingsOpen(!settingsOpen)} style={topBtn}>
-            Settings
-          </button>
-
-          <button onClick={logout} style={logoutBtn}>
-            Logout
-          </button>
-
-          {settingsOpen && (
-            <div style={settingsMenu}>
-              <button onClick={() => router.push("/profile")} style={menuBtn}>
-                Profile
-              </button>
-              <button onClick={() => router.push("/settings")} style={menuBtn}>
-                Settings
-              </button>
-              <button onClick={() => router.push("/onboarding")} style={menuBtn}>
-                Edit preferences
-              </button>
-              <button onClick={logout} style={{ ...menuBtn, color: "#b42318" }}>
-                Sign out
-              </button>
-            </div>
-          )}
-        </div>
+        {menuOpen && (
+          <div style={menuPanel}>
+            <button onClick={() => router.push("/profile")} style={menuItem}>
+              Profile
+            </button>
+            <button onClick={() => router.push("/settings")} style={menuItem}>
+              Settings
+            </button>
+            <button onClick={() => router.push("/onboarding")} style={menuItem}>
+              Edit preferences
+            </button>
+            <button onClick={logout} style={{ ...menuItem, color: "#b42318" }}>
+              Logout
+            </button>
+          </div>
+        )}
       </header>
 
       <section style={hero}>
-        <div style={heroOverlay}>
-          <div style={profileHeroRow}>
+        <div style={heroShade}>
+          <div style={avatarWrap}>
             {profileImage ? (
-              <img src={profileImage} alt="Profile" style={heroAvatar} />
+              <img src={profileImage} alt="Profile" style={avatar} />
             ) : (
-              <div style={heroAvatarEmpty}>
+              <div style={avatarEmpty}>
                 {displayName.slice(0, 1).toUpperCase()}
               </div>
             )}
-
-            <div>
-              <div style={pill}>Weekly adventure profile</div>
-              <h1 style={heroTitle}>Welcome back, {displayName}</h1>
-            </div>
           </div>
 
+          <div style={pill}>Weekly adventure profile</div>
+
+          <h1 style={heroTitle}>Welcome back, {displayName}</h1>
+
           <p style={heroText}>
-            Your quests, maps, badges, photos, and friend challenges are waiting.
+            Your quests, maps, badges, photos, and friend challenges are ready.
           </p>
 
-          <div style={heroActions}>
+          <div style={actionGrid}>
             <button onClick={() => router.push("/quest")} style={primaryBtn}>
               Open quests
             </button>
-            <button onClick={() => router.push("/map")} style={glassBtn}>
+
+            <button onClick={() => router.push("/map")} style={secondaryBtn}>
               Explore map
             </button>
           </div>
@@ -267,10 +252,12 @@ export default function Dashboard() {
         <StatCard label="Badges" value={stats.badges?.length || 0} />
       </section>
 
-      <section style={mainGrid}>
+      <section style={section}>
+        <h2 style={sectionTitle}>Your adventure hub</h2>
+
         <FeatureCard
           title="Quests"
-          text={`${quests.length} personalised outdoor quests are ready based on your interests, time, activity level, and hobbies.`}
+          text={`${quests.length} personalised quests are ready based on your hobbies, activity level, time, and preferences.`}
           action="View weekly quests"
           onClick={() => router.push("/quest")}
           image="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1200&q=80"
@@ -278,7 +265,7 @@ export default function Dashboard() {
 
         <FeatureCard
           title="Map"
-          text="Find nearby beaches, parks, bushwalks, lookouts, and outdoor locations connected to your quests."
+          text="Find nearby beaches, parks, bushwalks, lookouts, and outdoor places connected to your quests."
           action="Open map"
           onClick={() => router.push("/map")}
           image="https://images.unsplash.com/photo-1524661135-423995f22d0b?auto=format&fit=crop&w=1200&q=80"
@@ -339,10 +326,10 @@ function FeatureCard({
       <div
         style={{
           ...featureImage,
-          backgroundImage: `linear-gradient(rgba(8,15,12,0.12), rgba(8,15,12,0.5)), url('${image}')`,
+          backgroundImage: `linear-gradient(rgba(8,15,12,0.08), rgba(8,15,12,0.55)), url('${image}')`,
         }}
       >
-        <div style={featureTitle}>{title}</div>
+        <h3 style={featureTitle}>{title}</h3>
       </div>
 
       <div style={featureBody}>
@@ -356,309 +343,292 @@ function FeatureCard({
 }
 
 const page: React.CSSProperties = {
+  width: "100%",
+  maxWidth: "100vw",
   minHeight: "100vh",
-  background:
-    "radial-gradient(circle at top left, #f8fbf7 0%, #eef5f1 35%, #e5eee9 100%)",
+  overflowX: "hidden",
+  background: "#eef5f1",
   color: "#102016",
   fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
 };
 
 const topBar: React.CSSProperties = {
-  height: 76,
-  padding: "0 28px",
-  background: "rgba(255,255,255,0.9)",
-  backdropFilter: "blur(18px)",
+  width: "100%",
+  boxSizing: "border-box",
+  padding: "14px 16px",
+  background: "rgba(255,255,255,0.96)",
+  backdropFilter: "blur(16px)",
   display: "flex",
   justifyContent: "space-between",
   alignItems: "center",
-  borderBottom: "1px solid rgba(16,32,22,0.08)",
   position: "sticky",
   top: 0,
   zIndex: 100,
+  borderBottom: "1px solid rgba(16,32,22,0.08)",
 };
 
-const brandWrap: React.CSSProperties = {
+const brandRow: React.CSSProperties = {
   display: "flex",
   alignItems: "center",
-  gap: 12,
+  gap: 10,
+  minWidth: 0,
 };
 
 const logoMark: React.CSSProperties = {
-  width: 44,
-  height: 44,
+  width: 42,
+  height: 42,
   borderRadius: 14,
   background: "linear-gradient(135deg, #1f7a3a, #69b578)",
   color: "white",
   display: "grid",
   placeItems: "center",
   fontWeight: 900,
-  letterSpacing: -1,
+  flexShrink: 0,
 };
 
 const brandTitle: React.CSSProperties = {
-  fontSize: 20,
-  fontWeight: 850,
+  fontSize: 18,
+  fontWeight: 900,
+  lineHeight: 1,
 };
 
 const brandSub: React.CSSProperties = {
-  fontSize: 13,
+  fontSize: 12,
   color: "#66786d",
-};
-
-const topBtn: React.CSSProperties = {
-  background: "#f5faf7",
-  border: "1px solid #d8e5dd",
-  color: "#163b24",
-  borderRadius: 14,
-  padding: "11px 15px",
-  fontWeight: 750,
-  cursor: "pointer",
-};
-
-const profileBtn: React.CSSProperties = {
-  ...topBtn,
-  display: "flex",
-  alignItems: "center",
-  gap: 8,
-};
-
-const logoutBtn: React.CSSProperties = {
-  ...topBtn,
-  color: "#b42318",
-  background: "white",
-};
-
-const profileThumb: React.CSSProperties = {
-  width: 26,
-  height: 26,
-  borderRadius: "50%",
-  objectFit: "cover",
-};
-
-const profilePlaceholder: React.CSSProperties = {
-  width: 26,
-  height: 26,
-  borderRadius: "50%",
-  background: "#2e7d32",
-  color: "white",
-  display: "grid",
-  placeItems: "center",
-  fontSize: 13,
-  fontWeight: 900,
-};
-
-const settingsMenu: React.CSSProperties = {
-  position: "absolute",
-  top: 54,
-  right: 0,
-  width: 210,
-  background: "white",
-  border: "1px solid #d8e5dd",
-  borderRadius: 18,
-  boxShadow: "0 24px 60px rgba(15,23,42,0.15)",
-  overflow: "hidden",
-  zIndex: 200,
+  marginTop: 4,
 };
 
 const menuBtn: React.CSSProperties = {
-  width: "100%",
-  textAlign: "left",
+  border: "1px solid #d8e5dd",
+  background: "#f5faf7",
+  color: "#163b24",
+  borderRadius: 14,
+  padding: "10px 13px",
+  fontWeight: 850,
+  cursor: "pointer",
+};
+
+const menuPanel: React.CSSProperties = {
+  position: "absolute",
+  top: 68,
+  left: 16,
+  right: 16,
   background: "white",
+  borderRadius: 22,
+  padding: 12,
+  boxShadow: "0 24px 70px rgba(15,23,42,0.18)",
+  border: "1px solid #d8e5dd",
+  zIndex: 300,
+};
+
+const menuItem: React.CSSProperties = {
+  width: "100%",
+  padding: "15px 14px",
   border: "none",
-  padding: "15px 16px",
-  fontWeight: 700,
+  background: "white",
+  textAlign: "left",
+  fontWeight: 850,
   color: "#102016",
+  fontSize: 16,
+  borderRadius: 14,
   cursor: "pointer",
 };
 
 const hero: React.CSSProperties = {
-  minHeight: 430,
+  width: "100%",
   backgroundImage:
-    "url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1800&q=85')",
+    "url('https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1600&q=85')",
   backgroundSize: "cover",
   backgroundPosition: "center",
 };
 
-const heroOverlay: React.CSSProperties = {
-  minHeight: 430,
-  padding: "64px 28px",
+const heroShade: React.CSSProperties = {
+  minHeight: 520,
+  boxSizing: "border-box",
+  padding: "34px 20px 84px",
   background:
-    "linear-gradient(90deg, rgba(6,18,12,0.7), rgba(6,18,12,0.34), rgba(6,18,12,0.05))",
+    "linear-gradient(180deg, rgba(6,18,12,0.58), rgba(6,18,12,0.32), rgba(6,18,12,0.72))",
   color: "white",
-  display: "flex",
-  flexDirection: "column",
-  justifyContent: "center",
 };
 
-const profileHeroRow: React.CSSProperties = {
-  display: "flex",
-  alignItems: "center",
-  gap: 18,
-  flexWrap: "wrap",
+const avatarWrap: React.CSSProperties = {
+  marginBottom: 18,
 };
 
-const heroAvatar: React.CSSProperties = {
-  width: 88,
-  height: 88,
+const avatar: React.CSSProperties = {
+  width: 84,
+  height: 84,
   borderRadius: "50%",
   objectFit: "cover",
-  border: "3px solid rgba(255,255,255,0.75)",
-  boxShadow: "0 20px 50px rgba(0,0,0,0.25)",
+  border: "3px solid rgba(255,255,255,0.8)",
+  boxShadow: "0 18px 40px rgba(0,0,0,0.25)",
 };
 
-const heroAvatarEmpty: React.CSSProperties = {
-  width: 88,
-  height: 88,
+const avatarEmpty: React.CSSProperties = {
+  width: 84,
+  height: 84,
   borderRadius: "50%",
-  background: "rgba(255,255,255,0.18)",
-  border: "3px solid rgba(255,255,255,0.75)",
-  color: "white",
   display: "grid",
   placeItems: "center",
-  fontSize: 38,
+  border: "3px solid rgba(255,255,255,0.8)",
+  background: "rgba(255,255,255,0.15)",
+  fontSize: 34,
   fontWeight: 900,
-  boxShadow: "0 20px 50px rgba(0,0,0,0.25)",
 };
 
 const pill: React.CSSProperties = {
   width: "fit-content",
-  padding: "8px 14px",
+  padding: "9px 14px",
   borderRadius: 999,
-  background: "rgba(255,255,255,0.16)",
-  border: "1px solid rgba(255,255,255,0.24)",
+  background: "rgba(255,255,255,0.14)",
+  border: "1px solid rgba(255,255,255,0.28)",
   fontSize: 13,
-  fontWeight: 750,
-  marginBottom: 12,
+  fontWeight: 850,
+  backdropFilter: "blur(10px)",
 };
 
 const heroTitle: React.CSSProperties = {
-  fontSize: "clamp(42px, 7vw, 76px)",
-  lineHeight: 0.95,
-  maxWidth: 760,
-  margin: 0,
-  letterSpacing: -2.5,
+  margin: "18px 0 14px",
+  fontSize: 48,
+  lineHeight: 0.96,
+  fontWeight: 950,
+  letterSpacing: -2,
 };
 
 const heroText: React.CSSProperties = {
-  fontSize: 18,
-  lineHeight: 1.6,
-  maxWidth: 560,
-  color: "rgba(255,255,255,0.9)",
-  marginTop: 18,
+  margin: 0,
+  fontSize: 17,
+  lineHeight: 1.55,
+  color: "rgba(255,255,255,0.92)",
 };
 
-const heroActions: React.CSSProperties = {
-  display: "flex",
-  gap: 12,
-  flexWrap: "wrap",
+const actionGrid: React.CSSProperties = {
   marginTop: 24,
+  display: "grid",
+  gridTemplateColumns: "1fr 1fr",
+  gap: 12,
 };
 
 const primaryBtn: React.CSSProperties = {
+  border: "none",
   background: "#2e7d32",
   color: "white",
-  border: "none",
-  borderRadius: 16,
-  padding: "14px 20px",
-  fontWeight: 850,
+  padding: "15px 14px",
+  borderRadius: 18,
+  fontWeight: 900,
+  fontSize: 15,
   cursor: "pointer",
 };
 
-const glassBtn: React.CSSProperties = {
+const secondaryBtn: React.CSSProperties = {
+  border: "1px solid rgba(255,255,255,0.4)",
   background: "rgba(255,255,255,0.14)",
   color: "white",
-  border: "1px solid rgba(255,255,255,0.32)",
-  borderRadius: 16,
-  padding: "14px 20px",
-  fontWeight: 850,
+  padding: "15px 14px",
+  borderRadius: 18,
+  fontWeight: 900,
+  fontSize: 15,
   cursor: "pointer",
-  backdropFilter: "blur(12px)",
+  backdropFilter: "blur(10px)",
 };
 
 const statsGrid: React.CSSProperties = {
-  maxWidth: 1160,
-  margin: "-42px auto 26px",
-  padding: "0 24px",
+  width: "100%",
+  boxSizing: "border-box",
+  marginTop: -48,
+  padding: "0 16px",
   display: "grid",
-  gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))",
-  gap: 16,
+  gridTemplateColumns: "1fr 1fr",
+  gap: 12,
   position: "relative",
-  zIndex: 5,
+  zIndex: 10,
 };
 
 const statCard: React.CSSProperties = {
-  background: "rgba(255,255,255,0.92)",
+  background: "rgba(255,255,255,0.96)",
   border: "1px solid rgba(16,32,22,0.08)",
-  borderRadius: 24,
-  padding: 22,
-  boxShadow: "0 22px 60px rgba(15,23,42,0.09)",
-  backdropFilter: "blur(18px)",
+  borderRadius: 22,
+  padding: 18,
+  minHeight: 118,
+  boxShadow: "0 18px 45px rgba(15,23,42,0.08)",
 };
 
 const statLabel: React.CSSProperties = {
   color: "#66786d",
-  fontSize: 13,
-  fontWeight: 750,
+  fontSize: 11,
+  fontWeight: 900,
   textTransform: "uppercase",
-  letterSpacing: 0.8,
+  letterSpacing: 1.4,
 };
 
 const statValue: React.CSSProperties = {
-  marginTop: 10,
+  marginTop: 14,
   fontSize: 28,
-  fontWeight: 900,
+  fontWeight: 950,
   letterSpacing: -0.8,
 };
 
-const mainGrid: React.CSSProperties = {
-  maxWidth: 1160,
-  margin: "0 auto",
-  padding: "0 24px 60px",
+const section: React.CSSProperties = {
+  width: "100%",
+  boxSizing: "border-box",
+  padding: "30px 16px 70px",
   display: "grid",
-  gridTemplateColumns: "repeat(auto-fit, minmax(310px, 1fr))",
-  gap: 22,
+  gap: 18,
+};
+
+const sectionTitle: React.CSSProperties = {
+  margin: "0 0 2px",
+  fontSize: 28,
+  letterSpacing: -0.8,
 };
 
 const featureCard: React.CSSProperties = {
-  background: "rgba(255,255,255,0.94)",
-  border: "1px solid rgba(16,32,22,0.08)",
-  borderRadius: 30,
+  width: "100%",
+  boxSizing: "border-box",
+  background: "white",
+  borderRadius: 28,
   overflow: "hidden",
-  boxShadow: "0 24px 70px rgba(15,23,42,0.09)",
+  boxShadow: "0 22px 55px rgba(15,23,42,0.08)",
+  border: "1px solid rgba(16,32,22,0.08)",
 };
 
 const featureImage: React.CSSProperties = {
-  height: 210,
+  height: 190,
   backgroundSize: "cover",
   backgroundPosition: "center",
   display: "flex",
   alignItems: "flex-end",
-  padding: 22,
+  padding: 20,
+  boxSizing: "border-box",
 };
 
 const featureTitle: React.CSSProperties = {
+  margin: 0,
   color: "white",
-  fontSize: 31,
-  fontWeight: 900,
-  letterSpacing: -1.1,
+  fontSize: 32,
+  fontWeight: 950,
+  letterSpacing: -1,
 };
 
 const featureBody: React.CSSProperties = {
-  padding: 22,
+  padding: 20,
 };
 
 const featureText: React.CSSProperties = {
-  margin: "0 0 18px 0",
+  margin: "0 0 16px",
   color: "#52655a",
-  lineHeight: 1.55,
+  lineHeight: 1.5,
+  fontSize: 15,
 };
 
 const featureBtn: React.CSSProperties = {
+  width: "100%",
+  border: "none",
   background: "#102016",
   color: "white",
-  border: "none",
-  borderRadius: 15,
-  padding: "13px 16px",
-  fontWeight: 850,
+  padding: "14px 16px",
+  borderRadius: 16,
+  fontWeight: 900,
   cursor: "pointer",
+  fontSize: 15,
 };
